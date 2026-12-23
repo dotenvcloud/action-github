@@ -225,12 +225,16 @@ rm -f "$CHECKSUMS_FILE"
 # --- Extract the archive and locate the binary ---
 EXTRACT_DIR="$(mktemp -d)"
 if [ "$ARCHIVE_EXT" = "zip" ]; then
-    if ! command -v unzip >/dev/null 2>&1; then
-        echo "❌ 'unzip' is required to extract the Windows archive"
+    if command -v unzip >/dev/null 2>&1; then
+        unzip -q "$ARCHIVE_FILE" -d "$EXTRACT_DIR"
+    elif command -v powershell >/dev/null 2>&1 && command -v cygpath >/dev/null 2>&1; then
+        powershell -NoProfile -NonInteractive -Command \
+            "Expand-Archive -LiteralPath '$(cygpath -w "$ARCHIVE_FILE")' -DestinationPath '$(cygpath -w "$EXTRACT_DIR")' -Force"
+    else
+        echo "❌ 'unzip' or PowerShell is required to extract the Windows archive"
         rm -rf "$ARCHIVE_FILE" "$EXTRACT_DIR"
         exit 1
     fi
-    unzip -q "$ARCHIVE_FILE" -d "$EXTRACT_DIR"
 else
     tar -xzf "$ARCHIVE_FILE" -C "$EXTRACT_DIR"
 fi
