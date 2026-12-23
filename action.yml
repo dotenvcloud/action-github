@@ -68,8 +68,9 @@ runs:
       shell: bash
       run: |
         echo "Installing DotEnv CLI..."
-        ${{ github.action_path }}/scripts/install-cli.sh "${{ inputs.cli-version }}"
+        "$GITHUB_ACTION_PATH/scripts/install-cli.sh" "$INPUT_CLI_VERSION"
       env:
+        INPUT_CLI_VERSION: ${{ inputs.cli-version }}
         # Scoped to the CONSUMER's repo, not dotenvcloud/cli. This only raises
         # the API rate limit — the dotenvcloud/cli releases must stay PUBLIC for
         # asset downloads to work (a private repo would 404 here).
@@ -78,182 +79,136 @@ runs:
     - name: Configure CLI
       shell: bash
       run: |
-        # Mask the API key immediately
-        echo "::add-mask::${{ inputs.api-key }}"
-        
-        # Set API key
-        export DOTENV_API_KEY="${{ inputs.api-key }}"
-        
-        # Set optional configurations
-        if [[ -n "${{ inputs.organization }}" ]]; then
-          export DOTENV_ORGANIZATION="${{ inputs.organization }}"
-        fi
-        
-        if [[ -n "${{ inputs.api-url }}" ]]; then
-          export DOTENV_API_URL="${{ inputs.api-url }}"
-        fi
-        
-        # Export for subsequent steps (the value will be masked in logs)
-        echo "DOTENV_API_KEY=$DOTENV_API_KEY" >> $GITHUB_ENV
-        if [[ -n "$DOTENV_ORGANIZATION" ]]; then
-          echo "DOTENV_ORGANIZATION=$DOTENV_ORGANIZATION" >> $GITHUB_ENV
-        fi
-        if [[ -n "$DOTENV_API_URL" ]]; then
-          echo "DOTENV_API_URL=$DOTENV_API_URL" >> $GITHUB_ENV
-        fi
-        
+        echo "::add-mask::$INPUT_API_KEY"
+
+        {
+          echo "DOTENV_API_KEY=$INPUT_API_KEY"
+          if [[ -n "$INPUT_ORGANIZATION" ]]; then
+            echo "DOTENV_ORGANIZATION=$INPUT_ORGANIZATION"
+          fi
+          if [[ -n "$INPUT_API_URL" ]]; then
+            echo "DOTENV_API_URL=$INPUT_API_URL"
+          fi
+        } >> "$GITHUB_ENV"
+
         echo "✅ CLI configured successfully"
+      env:
+        INPUT_API_KEY: ${{ inputs.api-key }}
+        INPUT_ORGANIZATION: ${{ inputs.organization }}
+        INPUT_API_URL: ${{ inputs.api-url }}
 
     - name: Validate inputs
       shell: bash
       run: |
-        # Function to validate input names
-        validate_name() {
-          local name="$1"
-          local field="$2"
-          
-          # Check for empty name (allowed for optional fields)
-          if [[ -z "$name" ]]; then
-            return 0
-          fi
-          
-          # Check length (max 100 characters)
-          if [[ ${#name} -gt 100 ]]; then
-            echo "❌ Error: $field name is too long (max 100 characters)"
-            exit 1
-          fi
-          
-          # Check for valid characters (alphanumeric, dash, underscore, dot)
-          if ! [[ "$name" =~ ^[a-zA-Z0-9._-]+$ ]]; then
-            echo "❌ Error: $field name contains invalid characters"
-            echo "   Allowed: letters, numbers, dash, underscore, dot"
-            echo "   Provided: $name"
-            exit 1
-          fi
-          
-          # Check for path traversal attempts
-          if [[ "$name" =~ \.\. ]] || [[ "$name" =~ ^/ ]] || [[ "$name" =~ /$ ]]; then
-            echo "❌ Error: $field name contains invalid path characters"
-            exit 1
-          fi
-        }
-        
-        # Validate each input
-        validate_name "${{ inputs.project }}" "Project"
-        validate_name "${{ inputs.target }}" "Target"
-        validate_name "${{ inputs.environment }}" "Environment"
-        
-        # Validate format
-        if ! [[ "${{ inputs.format }}" =~ ^(env|json|yaml|shell|dockerfile)$ ]]; then
-          echo "❌ Error: Invalid format '${{ inputs.format }}'"
-          echo "   Allowed: env, json, yaml, shell, dockerfile"
+        fail() {
+          echo "❌ Error: $1"
           exit 1
-        fi
-        
-        echo "✅ Input validation passed"
+        }
 
-    - name: Build path
-      id: build-path
-      shell: bash
-      run: |
-        # Build the path from project/target/environment
-        path="${{ inputs.project }}"
-        
-        if [[ -n "${{ inputs.target }}" ]]; then
-          path="$path/${{ inputs.target }}"
-          
-          if [[ -n "${{ inputs.environment }}" ]]; then
-            path="$path/${{ inputs.environment }}"
-          fi
-        fi
-        
-        echo "path=$path" >> $GITHUB_OUTPUT
-        echo "Pulling secrets from: $path"
+        validate_name() {
+          local name="$1" field="$2"
+          [[ -z "$name" ]] && return 0
+          [[ ${#name} -le 100 ]] || fail "$field name is too long (max 100 characters)"
+          [[ "$name" =~ ^[a-zA-Z0-9._-]+$ ]] || fail "$field name contains invalid characters (allowed: letters, numbers, dash, underscore, dot)"
+          [[ "$name" != *..* ]] || fail "$field name contains invalid path characters"
+        }
+
+        validate_name "$INPUT_PROJECT" "Project"
+        validate_name "$INPUT_TARGET" "Target"
+        validate_name "$INPUT_ENVIRONMENT" "Environment"
+        validate_name "$INPUT_ORGANIZATION" "Organization"
+
+        [[ "$INPUT_FORMAT" =~ ^(env|json|yaml|shell|dockerfile)$ ]] || fail "Invalid format (allowed: env, json, yaml, shell, dockerfile)"
+        [[ "$INPUT_OUTPUT_FILE" =~ ^[a-zA-Z0-9._/-]+$ && "$INPUT_OUTPUT_FILE" != *..* && "$INPUT_OUTPUT_FILE" != /* ]] || fail "output-file must be a relative path of letters, numbers, dot, dash, underscore and slash"
+        [[ "$INPUT_CLI_VERSION" =~ ^(latest|nightly|[0-9]+(\.[0-9]+){0,2})$ ]] || fail "cli-version must be latest, nightly or a version number"
+        [[ -z "$INPUT_API_URL" || "$INPUT_API_URL" =~ ^https?://[a-zA-Z0-9.:-]+(/[a-zA-Z0-9._/-]*)?$ ]] || fail "api-url must be an http(s) URL"
+
+        echo "✅ Input validation passed"
+      env:
+        INPUT_PROJECT: ${{ inputs.project }}
+        INPUT_TARGET: ${{ inputs.target }}
+        INPUT_ENVIRONMENT: ${{ inputs.environment }}
+        INPUT_ORGANIZATION: ${{ inputs.organization }}
+        INPUT_FORMAT: ${{ inputs.format }}
+        INPUT_OUTPUT_FILE: ${{ inputs.output-file }}
+        INPUT_CLI_VERSION: ${{ inputs.cli-version }}
+        INPUT_API_URL: ${{ inputs.api-url }}
 
     - name: Pull secrets
       shell: bash
       run: |
-        # Execute dotenv pull with safe argument handling
-        args=("pull" "${{ steps.build-path.outputs.path }}")
-        
-        # Add format flag
-        args+=("--format=${{ inputs.format }}")
-        
-        # Add output file
-        args+=("--output=${{ inputs.output-file }}")
-        
-        # Add optional flags
-        if [[ "${{ inputs.decrypt }}" == "false" ]]; then
-          args+=("--decrypt=false")
+        path="$INPUT_PROJECT"
+        if [[ -n "$INPUT_TARGET" ]]; then
+          path="$path/$INPUT_TARGET"
+          if [[ -n "$INPUT_ENVIRONMENT" ]]; then
+            path="$path/$INPUT_ENVIRONMENT"
+          fi
         fi
-        
-        if [[ "${{ inputs.resolve }}" == "true" ]]; then
-          args+=("--resolve")
-        fi
-        
-        if [[ "${{ inputs.quiet }}" == "true" ]]; then
-          args+=("--quiet")
-        fi
-        
-        if [[ "${{ inputs.merge }}" == "false" ]]; then
-          args+=("--merge=false")
-        fi
-        
-        # Execute the command safely
-        echo "Executing: dotenv ${args[@]}"
+        echo "Pulling secrets from: $path"
+
+        args=("pull" "$path" "--format=$INPUT_FORMAT" "--output=$INPUT_OUTPUT_FILE")
+        [[ "$INPUT_DECRYPT" == "false" ]] && args+=("--decrypt=false")
+        [[ "$INPUT_RESOLVE" == "true" ]] && args+=("--resolve")
+        [[ "$INPUT_QUIET" == "true" ]] && args+=("--quiet")
+        [[ "$INPUT_MERGE" == "false" ]] && args+=("--merge=false")
+
         if ! dotenv "${args[@]}"; then
           echo "❌ Failed to pull secrets"
           exit 1
         fi
-        
-        # Check if file was created
-        if [[ -f "${{ inputs.output-file }}" ]]; then
-          echo "✅ Secrets written to ${{ inputs.output-file }}"
+
+        if [[ -f "$INPUT_OUTPUT_FILE" ]]; then
+          echo "✅ Secrets written to $INPUT_OUTPUT_FILE"
         else
-          echo "❌ Failed to create ${{ inputs.output-file }}"
+          echo "❌ Failed to create $INPUT_OUTPUT_FILE"
           exit 1
         fi
+      env:
+        INPUT_PROJECT: ${{ inputs.project }}
+        INPUT_TARGET: ${{ inputs.target }}
+        INPUT_ENVIRONMENT: ${{ inputs.environment }}
+        INPUT_FORMAT: ${{ inputs.format }}
+        INPUT_OUTPUT_FILE: ${{ inputs.output-file }}
+        INPUT_DECRYPT: ${{ inputs.decrypt }}
+        INPUT_RESOLVE: ${{ inputs.resolve }}
+        INPUT_QUIET: ${{ inputs.quiet }}
+        INPUT_MERGE: ${{ inputs.merge }}
 
     - name: Set env-file output
       id: set-env-file
       shell: bash
-      run: echo "path=${{ inputs.output-file }}" >> $GITHUB_OUTPUT
+      run: echo "path=$INPUT_OUTPUT_FILE" >> "$GITHUB_OUTPUT"
+      env:
+        INPUT_OUTPUT_FILE: ${{ inputs.output-file }}
 
     - name: Export variables
       if: ${{ inputs.export-variables == 'true' && inputs.format == 'env' }}
       shell: bash
       run: |
         echo "Exporting variables to GitHub environment..."
-        
-        # Read the env file and export variables
+
         while IFS= read -r line; do
-          # Skip empty lines and comments
           if [[ -z "$line" ]] || [[ "$line" =~ ^[[:space:]]*# ]]; then
             continue
           fi
-          
-          # Check if it's a valid KEY=VALUE format
+
           if [[ "$line" =~ ^[[:alnum:]_]+= ]]; then
-            # Extract key
             key="${line%%=*}"
-            # Extract value (everything after first =)
             value="${line#*=}"
-            
-            # Remove surrounding quotes if present
+
             value="${value%\"}"
             value="${value#\"}"
             value="${value%\'}"
             value="${value#\'}"
-            
-            # Export to GitHub environment
-            echo "$key=$value" >> $GITHUB_ENV
-            
-            # Mask secret values in logs
+
             echo "::add-mask::$value"
-            
+            echo "$key=$value" >> "$GITHUB_ENV"
+
             echo "✅ Exported: $key"
           fi
-        done < "${{ inputs.output-file }}"
+        done < "$INPUT_OUTPUT_FILE"
+      env:
+        INPUT_OUTPUT_FILE: ${{ inputs.output-file }}
 
 outputs:
   env-file:

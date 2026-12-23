@@ -93,6 +93,27 @@ jobs:
           fi
           echo "✅ Format validation works correctly"
 
+      - name: Test with shell metacharacters in inputs
+        id: injection
+        uses: ./
+        with:
+          api-key: test-key
+          project: 'x"; touch "$RUNNER_TEMP/injected"; echo "'
+          output-file: '.env"; touch "$RUNNER_TEMP/injected"; echo "'
+        continue-on-error: true
+
+      - name: Check inputs are never executed
+        run: |
+          if [[ -e "$RUNNER_TEMP/injected" ]]; then
+            echo "❌ An input was executed as a shell command"
+            exit 1
+          fi
+          if [[ "${{ steps.injection.outcome }}" != "failure" ]]; then
+            echo "❌ Inputs with shell metacharacters should have failed validation"
+            exit 1
+          fi
+          echo "✅ Inputs are treated as data"
+
   integration-test:
     name: Integration Test
     runs-on: ubuntu-latest
