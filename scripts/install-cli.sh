@@ -228,6 +228,8 @@ if [ "$ARCHIVE_EXT" = "zip" ]; then
     if command -v unzip >/dev/null 2>&1; then
         unzip -q "$ARCHIVE_FILE" -d "$EXTRACT_DIR"
     elif command -v powershell >/dev/null 2>&1 && command -v cygpath >/dev/null 2>&1; then
+        mv "$ARCHIVE_FILE" "$ARCHIVE_FILE.zip"
+        ARCHIVE_FILE="$ARCHIVE_FILE.zip"
         powershell -NoProfile -NonInteractive -Command \
             "Expand-Archive -LiteralPath '$(cygpath -w "$ARCHIVE_FILE")' -DestinationPath '$(cygpath -w "$EXTRACT_DIR")' -Force"
     else
