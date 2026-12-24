@@ -134,6 +134,28 @@ jobs:
           fi
           echo "✅ Inputs are treated as data"
 
+  test-api-key-scope:
+    name: Test API key is not exported
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Run the action with a key that will be rejected
+        uses: ./
+        with:
+          api-key: not-a-real-key
+          organization: 01JTESTORGANIZATION0000000
+          project: test-project
+        continue-on-error: true
+
+      - name: Check later steps do not receive the API key
+        run: |
+          if [[ -n "${DOTENV_API_KEY:-}" ]]; then
+            echo "❌ DOTENV_API_KEY leaked into a later step"
+            exit 1
+          fi
+          echo "✅ DOTENV_API_KEY is scoped to the action"
+
   integration-test:
     name: Integration Test
     runs-on: ubuntu-latest
