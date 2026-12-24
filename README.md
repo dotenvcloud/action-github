@@ -443,7 +443,7 @@ The action validates all inputs to prevent injection attacks:
 - No path traversal patterns allowed
 
 ### Network Security
-1. **HTTPS only** - All API communications use HTTPS
+1. **HTTPS by default** - The default API URL uses HTTPS; `api-url` also accepts `http://` for local testing
 2. **Checksum verification** - The CLI download is verified against the release's published SHA-256 checksums
 3. **GitHub token for downloads** - Uses GitHub token to avoid rate limits
 
