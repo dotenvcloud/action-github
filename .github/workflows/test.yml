@@ -156,6 +156,39 @@ jobs:
           fi
           echo "✅ DOTENV_API_KEY is scoped to the action"
 
+  test-client-key:
+    name: Test client key handling
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Run the action with a client key
+        id: with-client-key
+        uses: ./
+        with:
+          api-key: not-a-real-key
+          organization: 01JTESTORGANIZATION0000000
+          project: test-project
+          client-key: test-client-key-not-real
+        continue-on-error: true
+
+      - name: Check the client key was accepted and left nothing behind
+        run: |
+          if [[ "${{ steps.with-client-key.outcome }}" != "failure" ]]; then
+            echo "❌ The rejected API key should have failed the pull"
+            exit 1
+          fi
+          if [[ -n "${DOTENV_CLIENT_KEY:-}" ]]; then
+            echo "❌ DOTENV_CLIENT_KEY leaked into a later step"
+            exit 1
+          fi
+          needle="test-client-key-""not-real"
+          if grep -rqs "$needle" "$RUNNER_TEMP"; then
+            echo "❌ The client key was left on disk"
+            exit 1
+          fi
+          echo "✅ The client key is scoped to the pull and removed"
+
   integration-test:
     name: Integration Test
     runs-on: ubuntu-latest

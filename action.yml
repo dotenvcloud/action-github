@@ -39,6 +39,10 @@ inputs:
     description: 'Custom API URL (for testing/enterprise)'
     required: false
     default: ''
+  client-key:
+    description: 'Client key for a client-managed project (pass it from a secret)'
+    required: false
+    default: ''
   decrypt:
     description: 'Decrypt secrets (disable for raw encrypted values)'
     required: false
@@ -136,6 +140,14 @@ runs:
         [[ "$INPUT_QUIET" == "true" ]] && args+=("--quiet")
         [[ "$INPUT_MERGE" == "false" ]] && args+=("--merge=false")
 
+        if [[ -n "$INPUT_CLIENT_KEY" ]]; then
+          echo "::add-mask::$INPUT_CLIENT_KEY"
+          key_file="$(umask 077 && mktemp "$RUNNER_TEMP/dotenv-client-key.XXXXXX")"
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s' "$INPUT_CLIENT_KEY" > "$key_file"
+          args+=("--client-key=$key_file")
+        fi
+
         if ! dotenv "${args[@]}"; then
           echo "❌ Failed to pull secrets"
           exit 1
@@ -157,6 +169,7 @@ runs:
         INPUT_RESOLVE: ${{ inputs.resolve }}
         INPUT_QUIET: ${{ inputs.quiet }}
         INPUT_MERGE: ${{ inputs.merge }}
+        INPUT_CLIENT_KEY: ${{ inputs.client-key }}
         DOTENV_API_KEY: ${{ inputs.api-key }}
         DOTENV_ORGANIZATION: ${{ inputs.organization }}
         DOTENV_API_URL: ${{ inputs.api-url }}
