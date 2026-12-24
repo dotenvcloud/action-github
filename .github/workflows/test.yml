@@ -12,7 +12,19 @@ on:
         required: false
         default: 'latest'
 
+permissions:
+  contents: read
+
 jobs:
+  test-validation-messages:
+    name: Test input validation messages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check every validation case
+        run: ./tests/validate-inputs.sh
+
   test-install:
     name: Test CLI Installation
     runs-on: ${{ matrix.os }}
@@ -21,7 +33,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Test install script
         shell: bash
@@ -42,7 +54,7 @@ jobs:
     name: Test Input Validation
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Test without organization
         id: missing-org
@@ -138,7 +150,7 @@ jobs:
     name: Test API key is not exported
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Run the action with a key that will be rejected
         uses: ./
@@ -160,7 +172,7 @@ jobs:
     name: Test client key handling
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Run the action with a client key
         id: with-client-key
@@ -193,7 +205,7 @@ jobs:
     name: Test export-variables
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Export the fixture
         shell: bash
@@ -232,7 +244,7 @@ jobs:
     env:
       DOTENV_TEST_API_KEY: ${{ secrets.DOTENV_TEST_API_KEY }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Real integration test
         if: env.DOTENV_TEST_API_KEY != ''
@@ -266,7 +278,7 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     needs: [test-install, test-input-validation]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Check if release needed
         run: |
