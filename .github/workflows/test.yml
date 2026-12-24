@@ -159,9 +159,18 @@ jobs:
       - name: Verify real secrets
         if: env.DOTENV_TEST_API_KEY != ''
         run: |
-          # Check if any variables were exported
-          env | grep -E '^[A-Z_]+=' | head -5
-          echo "✅ Integration test completed"
+          test -s .env || { echo "❌ .env is missing or empty"; exit 1; }
+          count=0
+          while IFS= read -r line; do
+            [[ "$line" =~ ^([[:alnum:]_]+)= ]] || continue
+            key="${BASH_REMATCH[1]}"
+            [[ -n "${!key+x}" ]] || { echo "❌ $key was not exported"; exit 1; }
+            value="${!key}"
+            echo "✅ $key exported (value length ${#value})"
+            count=$((count + 1))
+          done < .env
+          [[ $count -gt 0 ]] || { echo "❌ No variables were pulled"; exit 1; }
+          echo "✅ Pulled and exported $count variables"
 
   release:
     name: Release Check
