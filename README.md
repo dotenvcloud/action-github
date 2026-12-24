@@ -193,6 +193,21 @@ BASE_URL=https://api.example.com
 API_ENDPOINT=${BASE_URL}/v1
 ```
 
+### Client-Managed Projects
+
+A client-managed project is encrypted with a key the server never sees, so the action needs that key to decrypt. Store it as a secret and pass it as `client-key`:
+
+```yaml
+- uses: dotenvcloud/action-github@v1
+  with:
+    api-key: ${{ secrets.DOTENV_API_KEY }}
+    organization: ${{ vars.DOTENV_ORGANIZATION }}
+    project: myapp
+    client-key: ${{ secrets.DOTENV_CLIENT_KEY }}
+```
+
+The key is masked in logs. It is written to an owner-only temporary file for `dotenv pull --client-key`, and the file is removed when the step ends.
+
 ### Custom API URL
 
 For enterprise or testing:
@@ -264,6 +279,7 @@ numerically (so `1.10.0` outranks `1.9.0`).
 | `format` | Output format (env, json, yaml, shell, dockerfile) | ❌ | `env` |
 | `export-variables` | Export secrets as GitHub environment variables | ❌ | `false` |
 | `api-url` | Custom API URL | ❌ | - |
+| `client-key` | Client key for a client-managed project | ❌ | - |
 | `decrypt` | Decrypt secrets | ❌ | `true` |
 | `resolve` | Resolve variable interpolation | ❌ | `false` |
 | `quiet` | Suppress output | ❌ | `false` |

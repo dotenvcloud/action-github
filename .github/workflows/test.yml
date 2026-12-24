@@ -182,7 +182,8 @@ jobs:
             echo "❌ DOTENV_CLIENT_KEY leaked into a later step"
             exit 1
           fi
-          if grep -rqs "test-client-key-not-real" "$RUNNER_TEMP"; then
+          needle="test-client-key-""not-real"
+          if grep -rqs "$needle" "$RUNNER_TEMP"; then
             echo "❌ The client key was left on disk"
             exit 1
           fi
