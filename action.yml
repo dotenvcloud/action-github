@@ -115,28 +115,12 @@ runs:
         # asset downloads to work (a private repo would 404 here).
         GITHUB_TOKEN: ${{ github.token }}
 
-    - name: Configure CLI
-      shell: bash
-      run: |
-        echo "::add-mask::$INPUT_API_KEY"
-
-        {
-          echo "DOTENV_API_KEY=$INPUT_API_KEY"
-          echo "DOTENV_ORGANIZATION=$INPUT_ORGANIZATION"
-          if [[ -n "$INPUT_API_URL" ]]; then
-            echo "DOTENV_API_URL=$INPUT_API_URL"
-          fi
-        } >> "$GITHUB_ENV"
-
-        echo "✅ CLI configured successfully"
-      env:
-        INPUT_API_KEY: ${{ inputs.api-key }}
-        INPUT_ORGANIZATION: ${{ inputs.organization }}
-        INPUT_API_URL: ${{ inputs.api-url }}
-
     - name: Pull secrets
       shell: bash
       run: |
+        echo "::add-mask::$DOTENV_API_KEY"
+        [[ -n "$DOTENV_API_URL" ]] || unset DOTENV_API_URL
+
         path="$INPUT_PROJECT"
         if [[ -n "$INPUT_TARGET" ]]; then
           path="$path/$INPUT_TARGET"
@@ -173,6 +157,9 @@ runs:
         INPUT_RESOLVE: ${{ inputs.resolve }}
         INPUT_QUIET: ${{ inputs.quiet }}
         INPUT_MERGE: ${{ inputs.merge }}
+        DOTENV_API_KEY: ${{ inputs.api-key }}
+        DOTENV_ORGANIZATION: ${{ inputs.organization }}
+        DOTENV_API_URL: ${{ inputs.api-url }}
 
     - name: Set env-file output
       id: set-env-file
