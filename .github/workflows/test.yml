@@ -189,6 +189,39 @@ jobs:
           fi
           echo "✅ The client key is scoped to the pull and removed"
 
+  test-export-variables:
+    name: Test export-variables
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Export the fixture
+        shell: bash
+        run: |
+          ./scripts/export-env.sh tests/fixtures/export.env | tee "$RUNNER_TEMP/export.log"
+          cp "$GITHUB_ENV" "$RUNNER_TEMP/exported.env"
+
+      - name: Check safe names are exported with their values
+        shell: bash
+        run: |
+          [[ "$PLAIN" == "value" ]] || { echo "❌ PLAIN=$PLAIN"; exit 1; }
+          [[ "$QUOTED" == 'say "hi"' ]] || { echo "❌ QUOTED=$QUOTED"; exit 1; }
+          [[ "$MULTILINE" == $'line1\nline2' ]] || { echo "❌ MULTILINE=$MULTILINE"; exit 1; }
+          [[ "$BACKSLASH" == 'C:\tools\new' ]] || { echo "❌ BACKSLASH=$BACKSLASH"; exit 1; }
+          echo "✅ Values exported"
+
+      - name: Check reserved names are not exported
+        shell: bash
+        run: |
+          for name in PATH LD_PRELOAD NODE_OPTIONS BASH_ENV GITHUB_TOKEN RUNNER_TEMP DYLD_INSERT_LIBRARIES; do
+            if grep -q "^${name}<<" "$RUNNER_TEMP/exported.env"; then
+              echo "❌ $name was exported"
+              exit 1
+            fi
+            grep -q "Skipped reserved variable: $name" "$RUNNER_TEMP/export.log" || { echo "❌ no warning for $name"; exit 1; }
+          done
+          echo "✅ Reserved names skipped"
+
   integration-test:
     name: Integration Test
     runs-on: ubuntu-latest
