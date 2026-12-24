@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `client-key` input for client-managed projects. The key is masked and passed to `dotenv pull` through an owner-only temporary file that is removed when the step ends.
 
 ### Security
+- `export-variables` no longer exports reserved names such as `PATH`, `LD_PRELOAD`, `BASH_ENV` or `GITHUB_*` to later steps; each is skipped with a warning.
 - The API key, organization and API URL are passed only to the step that runs `dotenv pull`. They are no longer written to `GITHUB_ENV`, where every later step and action in the job could read the key.
 
 ## [1.0.0] - 2026-12-23
