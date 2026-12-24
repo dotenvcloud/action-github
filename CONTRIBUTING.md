@@ -176,7 +176,6 @@ Releases are managed by the maintainers:
 
 Feel free to:
 - Open an issue for questions
-- Join our [Discord community](https://discord.gg/dotenv)
 - Email support@dotenv.cloud
 
 ## License

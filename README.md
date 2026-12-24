@@ -541,7 +541,6 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 ## 💬 Support
 
 - 📧 Email: support@dotenv.cloud
-- 💬 Discord: [Join our community](https://discord.gg/dotenv)
 - 🐛 Issues: [GitHub Issues](https://github.com/dotenvcloud/action-github/issues)
 
 ---
