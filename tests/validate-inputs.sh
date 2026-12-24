@@ -35,6 +35,7 @@ check "organization is required" INPUT_ORGANIZATION=
 check "project is required" INPUT_PROJECT=
 check "Project name contains invalid characters" 'INPUT_PROJECT=a;b'
 check "Project name contains invalid characters" 'INPUT_PROJECT=invalid/../../path'
+# shellcheck disable=SC2016
 check "Target name contains invalid characters" 'INPUT_TARGET=$(id)'
 check "Environment name is too long" "INPUT_ENVIRONMENT=$(printf 'a%.0s' {1..101})"
 check "Project name contains invalid path characters" INPUT_PROJECT=a..b
