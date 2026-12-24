@@ -77,30 +77,32 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       
-      # Pull secrets in Dockerfile format
+      # Pull secrets to a file for the build
       - name: Pull Docker secrets
         uses: dotenvcloud/action-github@v1
         with:
           api-key: ${{ secrets.DOTENV_API_KEY }}
           project: myapp
           target: production
-          format: dockerfile
-          output-file: .env.docker
+          output-file: .env.build
       
-      # Build Docker image with secrets
+      # Pass the file as a BuildKit secret (RUN --mount=type=secret,id=dotenv)
       - name: Build Docker image
         run: |
           docker build \
             --file Dockerfile \
-            --env-file .env.docker \
+            --secret id=dotenv,src=.env.build \
             --tag myapp:${{ github.sha }} \
             .
       
       # Push to registry (if needed)
       - name: Push to registry
         if: github.ref == 'refs/heads/main'
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_PASSWORD: ${{ secrets.DOCKERHUB_PASSWORD }}
         run: |
-          echo "${{ secrets.DOCKERHUB_PASSWORD }}" | docker login -u "${{ secrets.DOCKERHUB_USERNAME }}" --password-stdin
+          echo "$DOCKERHUB_PASSWORD" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
           docker push myapp:${{ github.sha }}
 
   multi-environment:

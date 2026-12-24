@@ -1,8 +1,6 @@
 # DotEnv GitHub Action
 
 <div align="center">
-  <img src="https://dotenv.cloud/logo.svg" alt="DotEnv Logo" width="200">
-  
   [![GitHub release](https://img.shields.io/github/release/dotenvcloud/action-github.svg)](https://github.com/dotenvcloud/action-github/releases)
   [![License](https://img.shields.io/github/license/dotenvcloud/action-github)](LICENSE)
   [![GitHub marketplace](https://img.shields.io/badge/marketplace-dotenv--action-blue?logo=github)](https://github.com/marketplace/actions/dotenv-secrets)
@@ -64,6 +62,7 @@ jobs:
           api-key: ${{ secrets.DOTENV_API_KEY }}
           project: myapp
           target: production
+          export-variables: true
       
       - name: Use secrets
         run: |
@@ -322,12 +321,18 @@ jobs:
           api-key: ${{ secrets.DOTENV_API_KEY }}
           project: myapp
           target: production
-          format: dockerfile
-          output-file: .env.docker
+          output-file: .env.build
       
       - name: Build Docker image
         run: |
-          docker build --env-file .env.docker -t myapp:latest .
+          docker build --secret id=dotenv,src=.env.build -t myapp:latest .
+```
+
+The file is exposed to the build as a [BuildKit secret](https://docs.docker.com/build/building/secrets/)
+and never stored in an image layer. Read it in a `RUN` step of your Dockerfile:
+
+```dockerfile
+RUN --mount=type=secret,id=dotenv,target=/app/.env npm run build
 ```
 
 ### Multi-Environment Deployment
@@ -403,7 +408,7 @@ The action validates all inputs to prevent injection attacks:
 
 ### Network Security
 1. **HTTPS only** - All API communications use HTTPS
-2. **Checksum verification** - CLI downloads are verified when checksums are available
+2. **Checksum verification** - The CLI download is verified against the release's published SHA-256 checksums
 3. **GitHub token for downloads** - Uses GitHub token to avoid rate limits
 
 ## 🧪 Testing Locally
@@ -502,9 +507,8 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 ## 🔗 Links
 
 - [DotEnv Platform](https://dotenv.cloud)
-- [DotEnv CLI](https://github.com/dotenv/cli)
-- [Documentation](https://dotenv.cloud/docs)
-- [Support](https://dotenv.cloud/support)
+- [DotEnv CLI](https://github.com/dotenvcloud/cli)
+- [Documentation](https://dotenv.cloud/documentation)
 
 ## 💬 Support
 

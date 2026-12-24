@@ -7,8 +7,8 @@ Thank you for your interest in contributing to the DotEnv GitHub Action! We welc
 1. Fork the repository
 2. Clone your fork:
    ```bash
-   git clone https://github.com/your-username/dotenv-action.git
-   cd dotenv-action
+   git clone https://github.com/your-username/action-github.git
+   cd action-github
    ```
 3. Create a new branch:
    ```bash
@@ -34,7 +34,7 @@ brew install act  # macOS
 # or see https://github.com/nektos/act#installation for other platforms
 
 # Run tests
-act -j test-action
+act -j test-input-validation
 ```
 
 ### Testing with Real API
@@ -53,7 +53,7 @@ To test with a real DotEnv API:
 
 - Use clear, descriptive variable names
 - Add comments for complex logic
-- Keep scripts POSIX-compliant for maximum compatibility
+- Scripts are Bash and must run on Linux, macOS and Windows (Git Bash) runners
 - Test on multiple platforms (Linux, macOS, Windows)
 
 ### Commit Messages
@@ -110,8 +110,8 @@ Brief description of the changes
 ### Running Tests
 
 ```bash
-# Run the test workflow
-act -j test-action
+# Run the input validation tests
+act -j test-input-validation
 
 # Run specific job
 act -j test-install
@@ -159,7 +159,6 @@ We welcome feature requests! Please include:
 ## Documentation
 
 - Update README.md for user-facing changes
-- Add JSDoc-style comments for complex functions
 - Include examples for new features
 - Keep documentation concise and clear
 

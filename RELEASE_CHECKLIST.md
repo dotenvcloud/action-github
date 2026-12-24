@@ -20,7 +20,7 @@ Before releasing a new version of the DotEnv GitHub Action, ensure all items are
 ### Security
 - [ ] API keys are properly masked in all scenarios
 - [ ] No sensitive data is logged
-- [ ] Checksum verification is working (when available)
+- [ ] Checksum verification is working
 - [ ] All inputs are validated against injection
 
 ### Compatibility
@@ -98,4 +98,4 @@ If issues are discovered:
 - Always test in a separate repository before releasing
 - Consider using release candidates (v1.0.1-rc1) for major changes
 - Keep the CLI compatibility matrix updated
-- Monitor dotenv/cli releases for compatibility
+- Monitor dotenvcloud/cli releases for compatibility
