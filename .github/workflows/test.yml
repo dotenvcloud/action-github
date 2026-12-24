@@ -44,11 +44,28 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: Test without organization
+        id: missing-org
+        uses: ./
+        with:
+          api-key: test-key
+          project: test-project
+        continue-on-error: true
+
+      - name: Check organization is required
+        run: |
+          if [[ "${{ steps.missing-org.outcome }}" != "failure" ]]; then
+            echo "❌ A missing organization should have failed"
+            exit 1
+          fi
+          echo "✅ Organization is required"
+
       - name: Test with invalid project name
         id: invalid-project
         uses: ./
         with:
           api-key: test-key
+          organization: 01JTESTORGANIZATION0000000
           project: 'invalid/../../path'
         continue-on-error: true
 
@@ -65,6 +82,7 @@ jobs:
         uses: ./
         with:
           api-key: test-key
+          organization: 01JTESTORGANIZATION0000000
           project: 'test@#$%project'
         continue-on-error: true
 
@@ -81,6 +99,7 @@ jobs:
         uses: ./
         with:
           api-key: test-key
+          organization: 01JTESTORGANIZATION0000000
           project: test-project
           format: invalid-format
         continue-on-error: true
@@ -98,6 +117,7 @@ jobs:
         uses: ./
         with:
           api-key: test-key
+          organization: 01JTESTORGANIZATION0000000
           project: 'x"; touch "$RUNNER_TEMP/injected"; echo "'
           output-file: '.env"; touch "$RUNNER_TEMP/injected"; echo "'
         continue-on-error: true
@@ -131,6 +151,7 @@ jobs:
         uses: ./
         with:
           api-key: ${{ secrets.DOTENV_TEST_API_KEY }}
+          organization: ${{ secrets.DOTENV_TEST_ORGANIZATION }}
           project: ${{ secrets.DOTENV_TEST_PROJECT }}
           target: staging
           export-variables: true
@@ -138,9 +159,18 @@ jobs:
       - name: Verify real secrets
         if: env.DOTENV_TEST_API_KEY != ''
         run: |
-          # Check if any variables were exported
-          env | grep -E '^[A-Z_]+=' | head -5
-          echo "✅ Integration test completed"
+          test -s .env || { echo "❌ .env is missing or empty"; exit 1; }
+          count=0
+          while IFS= read -r line; do
+            [[ "$line" =~ ^([[:alnum:]_]+)= ]] || continue
+            key="${BASH_REMATCH[1]}"
+            [[ -n "${!key+x}" ]] || { echo "❌ $key was not exported"; exit 1; }
+            value="${!key}"
+            echo "✅ $key exported (value length ${#value})"
+            count=$((count + 1))
+          done < .env
+          [[ $count -gt 0 ]] || { echo "❌ No variables were pulled"; exit 1; }
+          echo "✅ Pulled and exported $count variables"
 
   release:
     name: Release Check

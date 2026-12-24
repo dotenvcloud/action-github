@@ -15,7 +15,6 @@ VERSION="${1:-latest}"
 INSTALL_DIR="$HOME/.dotenv/bin"
 BINARY_NAME="dotenv"
 REPO="dotenvcloud/cli"
-PROJECT_NAME="dotenv-cli"   # GoReleaser project_name → asset prefix
 
 # Detect OS and architecture
 OS="$(uname -s | tr '[:upper:]' '[:lower:]')"
@@ -111,7 +110,6 @@ case "$VERSION" in
                 exit 1
             fi
             echo "Matched '${VERSION}' → ${RESOLVED}"
-            VERSION="${RESOLVED#v}"   # concrete version, for any fallback naming
             RELEASE_API="https://api.github.com/repos/${REPO}/releases/tags/${RESOLVED}"
         else
             echo "❌ Invalid cli-version: '${VERSION}' (use 'latest', 'nightly', or a version like 1, 1.2, or 1.2.3)"
@@ -144,20 +142,9 @@ if [ -n "$RELEASE_JSON" ]; then
     fi
 fi
 
-# Fallback: direct download host (only possible with an explicit version,
-# since we cannot resolve "latest"/"nightly" without the release metadata).
-USED_FALLBACK="false"
 if [ -z "$DOWNLOAD_URL" ]; then
-    if [ "$VERSION" = "latest" ] || [ "$VERSION" = "nightly" ]; then
-        echo "❌ Could not resolve a '$VERSION' release asset for $OS/$ARCH from GitHub."
-        echo "   The release may not exist yet, or the token lacks access to ${REPO}."
-        exit 1
-    fi
-    echo "GitHub asset not found; falling back to dotenv.cloud..."
-    ARCHIVE_NAME="${PROJECT_NAME}_${VERSION#v}_${OS}_${ARCH}.${ARCHIVE_EXT}"
-    DOWNLOAD_URL="https://dotenv.cloud/releases/cli/v${VERSION#v}/${ARCHIVE_NAME}"
-    CHECKSUMS_URL="https://dotenv.cloud/releases/cli/v${VERSION#v}/checksums.txt"
-    USED_FALLBACK="true"
+    echo "❌ Could not resolve a '$VERSION' release asset for $OS/$ARCH from ${REPO}."
+    exit 1
 fi
 
 echo "Downloading: $ARCHIVE_NAME"
@@ -171,7 +158,7 @@ fi
 
 ARCHIVE_BASENAME="$ARCHIVE_NAME"
 
-# --- Checksum verification (mandatory for GitHub releases) ---
+# --- Checksum verification (mandatory) ---
 verify_checksum() {
     local checksums_file="$1"
     local expected actual sha_tool
@@ -212,13 +199,9 @@ if [ -n "$CHECKSUMS_URL" ] && gh_download "$CHECKSUMS_URL" "$CHECKSUMS_FILE" 2>/
         exit 1
     fi
 else
-    if [ "$USED_FALLBACK" = "true" ]; then
-        echo "⚠️  Warning: checksums not available from fallback host — skipping verification"
-    else
-        echo "❌ checksums.txt not available for this release — refusing to install unverified binary"
-        rm -f "$ARCHIVE_FILE" "$CHECKSUMS_FILE"
-        exit 1
-    fi
+    echo "❌ checksums.txt not available for this release — refusing to install unverified binary"
+    rm -f "$ARCHIVE_FILE" "$CHECKSUMS_FILE"
+    exit 1
 fi
 rm -f "$CHECKSUMS_FILE"
 
