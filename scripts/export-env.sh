@@ -5,6 +5,17 @@ set -euo pipefail
 
 env_file="$1"
 
+# Names that would change how later steps, shells, interpreters or the runner behave.
+is_reserved() {
+  case "$1" in
+    PATH | IFS | ENV | BASH_ENV | BASHOPTS | SHELLOPTS | PS4 | PROMPT_COMMAND | NODE_OPTIONS | \
+      PYTHONPATH | PYTHONSTARTUP | PERL5OPT | PERL5LIB | RUBYOPT | RUBYLIB | \
+      JAVA_TOOL_OPTIONS | _JAVA_OPTIONS | GIT_SSH | GIT_SSH_COMMAND) return 0 ;;
+    LD_* | DYLD_* | GITHUB_* | RUNNER_* | ACTIONS_* | INPUT_*) return 0 ;;
+  esac
+  return 1
+}
+
 echo "Exporting variables to GitHub environment..."
 
 while IFS= read -r line; do
@@ -15,6 +26,11 @@ while IFS= read -r line; do
   if [[ "$line" =~ ^[[:alnum:]_]+= ]]; then
     key="${line%%=*}"
     value="${line#*=}"
+
+    if is_reserved "$key"; then
+      echo "::warning::Skipped reserved variable: $key"
+      continue
+    fi
 
     if [[ "$value" == \"*\" ]]; then
       value="${value:1:${#value}-2}"
