@@ -64,39 +64,6 @@ inputs:
 runs:
   using: 'composite'
   steps:
-    - name: Install DotEnv CLI
-      shell: bash
-      run: |
-        echo "Installing DotEnv CLI..."
-        "$GITHUB_ACTION_PATH/scripts/install-cli.sh" "$INPUT_CLI_VERSION"
-      env:
-        INPUT_CLI_VERSION: ${{ inputs.cli-version }}
-        # Scoped to the CONSUMER's repo, not dotenvcloud/cli. This only raises
-        # the API rate limit — the dotenvcloud/cli releases must stay PUBLIC for
-        # asset downloads to work (a private repo would 404 here).
-        GITHUB_TOKEN: ${{ github.token }}
-
-    - name: Configure CLI
-      shell: bash
-      run: |
-        echo "::add-mask::$INPUT_API_KEY"
-
-        {
-          echo "DOTENV_API_KEY=$INPUT_API_KEY"
-          if [[ -n "$INPUT_ORGANIZATION" ]]; then
-            echo "DOTENV_ORGANIZATION=$INPUT_ORGANIZATION"
-          fi
-          if [[ -n "$INPUT_API_URL" ]]; then
-            echo "DOTENV_API_URL=$INPUT_API_URL"
-          fi
-        } >> "$GITHUB_ENV"
-
-        echo "✅ CLI configured successfully"
-      env:
-        INPUT_API_KEY: ${{ inputs.api-key }}
-        INPUT_ORGANIZATION: ${{ inputs.organization }}
-        INPUT_API_URL: ${{ inputs.api-url }}
-
     - name: Validate inputs
       shell: bash
       run: |
@@ -132,6 +99,39 @@ runs:
         INPUT_FORMAT: ${{ inputs.format }}
         INPUT_OUTPUT_FILE: ${{ inputs.output-file }}
         INPUT_CLI_VERSION: ${{ inputs.cli-version }}
+        INPUT_API_URL: ${{ inputs.api-url }}
+
+    - name: Install DotEnv CLI
+      shell: bash
+      run: |
+        echo "Installing DotEnv CLI..."
+        "$GITHUB_ACTION_PATH/scripts/install-cli.sh" "$INPUT_CLI_VERSION"
+      env:
+        INPUT_CLI_VERSION: ${{ inputs.cli-version }}
+        # Scoped to the CONSUMER's repo, not dotenvcloud/cli. This only raises
+        # the API rate limit — the dotenvcloud/cli releases must stay PUBLIC for
+        # asset downloads to work (a private repo would 404 here).
+        GITHUB_TOKEN: ${{ github.token }}
+
+    - name: Configure CLI
+      shell: bash
+      run: |
+        echo "::add-mask::$INPUT_API_KEY"
+
+        {
+          echo "DOTENV_API_KEY=$INPUT_API_KEY"
+          if [[ -n "$INPUT_ORGANIZATION" ]]; then
+            echo "DOTENV_ORGANIZATION=$INPUT_ORGANIZATION"
+          fi
+          if [[ -n "$INPUT_API_URL" ]]; then
+            echo "DOTENV_API_URL=$INPUT_API_URL"
+          fi
+        } >> "$GITHUB_ENV"
+
+        echo "✅ CLI configured successfully"
+      env:
+        INPUT_API_KEY: ${{ inputs.api-key }}
+        INPUT_ORGANIZATION: ${{ inputs.organization }}
         INPUT_API_URL: ${{ inputs.api-url }}
 
     - name: Pull secrets
@@ -196,13 +196,26 @@ runs:
             key="${line%%=*}"
             value="${line#*=}"
 
-            value="${value%\"}"
-            value="${value#\"}"
-            value="${value%\'}"
-            value="${value#\'}"
+            if [[ "$value" == \"*\" ]]; then
+              value="${value:1:${#value}-2}"
+              value="${value//\\\\/$'\x01'}"
+              value="${value//\\\"/\"}"
+              value="${value//\\n/$'\n'}"
+              value="${value//\\r/$'\r'}"
+              value="${value//\\t/$'\t'}"
+              value="${value//$'\x01'/\\}"
+            fi
 
-            echo "::add-mask::$value"
-            echo "$key=$value" >> "$GITHUB_ENV"
+            while IFS= read -r part; do
+              [[ -n "$part" ]] && echo "::add-mask::$part"
+            done <<< "$value"
+
+            delimiter="DOTENV_$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
+            {
+              echo "$key<<$delimiter"
+              printf '%s\n' "$value"
+              echo "$delimiter"
+            } >> "$GITHUB_ENV"
 
             echo "✅ Exported: $key"
           fi
