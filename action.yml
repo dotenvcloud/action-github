@@ -87,9 +87,7 @@ runs:
         "$GITHUB_ACTION_PATH/scripts/install-cli.sh" "$INPUT_CLI_VERSION"
       env:
         INPUT_CLI_VERSION: ${{ inputs.cli-version }}
-        # Scoped to the CONSUMER's repo, not dotenvcloud/cli. This only raises
-        # the API rate limit — the dotenvcloud/cli releases must stay PUBLIC for
-        # asset downloads to work (a private repo would 404 here).
+        # Only raises the GitHub API rate limit; the CLI's releases must stay public.
         GITHUB_TOKEN: ${{ github.token }}
 
     - name: Pull secrets
