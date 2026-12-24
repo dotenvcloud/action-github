@@ -145,7 +145,7 @@ Export secrets as GitHub environment variables for subsequent steps:
     echo "API Key is available: $API_KEY"
 ```
 
-Every exported value is masked in logs. Names that would change how later steps run are not exported, and each one produces a warning: `PATH`, `IFS`, `ENV`, `BASH_ENV`, `BASHOPTS`, `SHELLOPTS`, `PS4`, `PROMPT_COMMAND`, `NODE_OPTIONS`, `PYTHONPATH`, `PYTHONSTARTUP`, `PERL5OPT`, `PERL5LIB`, `RUBYOPT`, `RUBYLIB`, `JAVA_TOOL_OPTIONS`, `_JAVA_OPTIONS`, `GIT_SSH`, `GIT_SSH_COMMAND`, and anything starting with `LD_`, `DYLD_`, `GITHUB_`, `RUNNER_`, `ACTIONS_` or `INPUT_`. They are still written to the output file.
+Every exported value is masked in logs. Names that would change how later steps run are not exported, and each one produces a warning: `PATH`, `IFS`, `ENV`, `BASH_ENV`, `BASHOPTS`, `SHELLOPTS`, `PS4`, `PROMPT_COMMAND`, `NODE_OPTIONS`, `PYTHONPATH`, `PYTHONSTARTUP`, `PERL5OPT`, `PERL5LIB`, `RUBYOPT`, `RUBYLIB`, `JAVA_TOOL_OPTIONS`, `_JAVA_OPTIONS`, `GIT_SSH`, `GIT_SSH_COMMAND`, and anything starting with `LD_`, `DYLD_`, `GITHUB_`, `RUNNER_`, `ACTIONS_` or `INPUT_`, in any letter case. They are still written to the output file.
 
 ### Different Output Formats
 
