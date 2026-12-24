@@ -45,6 +45,7 @@ To test with a real DotEnv API:
 2. Generate an API key
 3. Set up secrets in your fork:
    - `DOTENV_TEST_API_KEY`: Your test API key
+   - `DOTENV_TEST_ORGANIZATION`: Your test organization ID
    - `DOTENV_TEST_PROJECT`: Your test project name
 
 ## Making Changes

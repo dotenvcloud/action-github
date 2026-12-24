@@ -25,6 +25,7 @@
   uses: dotenvcloud/action-github@v1
   with:
     api-key: ${{ secrets.DOTENV_API_KEY }}
+    organization: ${{ vars.DOTENV_ORGANIZATION }}
     project: myapp
     target: production
 ```
@@ -33,16 +34,29 @@
 
 1. A DotEnv account ([sign up here](https://dotenv.cloud))
 2. An API key (generate in your DotEnv dashboard)
-3. A project with secrets configured
+3. Your organization ID (see [Finding your organization ID](#finding-your-organization-id))
+4. A project with secrets configured
 
 ## 🔧 Setup
 
-### 1. Add your API key to GitHub Secrets
+### 1. Add your API key and organization ID to GitHub
 
 1. Go to your repository's Settings → Secrets and variables → Actions
-2. Click "New repository secret"
-3. Name: `DOTENV_API_KEY`
-4. Value: Your DotEnv API key
+2. On the **Secrets** tab, click "New repository secret"
+   - Name: `DOTENV_API_KEY`
+   - Value: Your DotEnv API key
+3. On the **Variables** tab, click "New repository variable"
+   - Name: `DOTENV_ORGANIZATION`
+   - Value: Your organization ID
+
+### Finding your organization ID
+
+The organization ID is a 26-character identifier (for example `01JABCDEFGHJKMNPQRSTVWXYZ0`).
+You can copy it from:
+
+- The dashboard: **Organization → Settings**, field **Organization ID**
+- The dashboard: open an API key and select the **Quick Examples** tab
+- The CLI: `dotenv org list` (the `ULID` column)
 
 ### 2. Add the action to your workflow
 
@@ -60,6 +74,7 @@ jobs:
         uses: dotenvcloud/action-github@v1
         with:
           api-key: ${{ secrets.DOTENV_API_KEY }}
+          organization: ${{ vars.DOTENV_ORGANIZATION }}
           project: myapp
           target: production
           export-variables: true
@@ -80,6 +95,7 @@ Pull all secrets for a project:
 - uses: dotenvcloud/action-github@v1
   with:
     api-key: ${{ secrets.DOTENV_API_KEY }}
+    organization: ${{ vars.DOTENV_ORGANIZATION }}
     project: myapp
 ```
 
@@ -91,6 +107,7 @@ Pull secrets for a specific target (e.g., production, staging):
 - uses: dotenvcloud/action-github@v1
   with:
     api-key: ${{ secrets.DOTENV_API_KEY }}
+    organization: ${{ vars.DOTENV_ORGANIZATION }}
     project: myapp
     target: production
 ```
@@ -103,6 +120,7 @@ Pull secrets for project/target/environment:
 - uses: dotenvcloud/action-github@v1
   with:
     api-key: ${{ secrets.DOTENV_API_KEY }}
+    organization: ${{ vars.DOTENV_ORGANIZATION }}
     project: myapp
     target: production
     environment: api
@@ -116,6 +134,7 @@ Export secrets as GitHub environment variables for subsequent steps:
 - uses: dotenvcloud/action-github@v1
   with:
     api-key: ${{ secrets.DOTENV_API_KEY }}
+    organization: ${{ vars.DOTENV_ORGANIZATION }}
     project: myapp
     target: production
     export-variables: true
@@ -134,6 +153,7 @@ Export in JSON format:
 - uses: dotenvcloud/action-github@v1
   with:
     api-key: ${{ secrets.DOTENV_API_KEY }}
+    organization: ${{ vars.DOTENV_ORGANIZATION }}
     project: myapp
     format: json
     output-file: secrets.json
@@ -149,6 +169,7 @@ Write to a specific file:
 - uses: dotenvcloud/action-github@v1
   with:
     api-key: ${{ secrets.DOTENV_API_KEY }}
+    organization: ${{ vars.DOTENV_ORGANIZATION }}
     project: myapp
     output-file: config/.env.production
 ```
@@ -161,6 +182,7 @@ Resolve variable references:
 - uses: dotenvcloud/action-github@v1
   with:
     api-key: ${{ secrets.DOTENV_API_KEY }}
+    organization: ${{ vars.DOTENV_ORGANIZATION }}
     project: myapp
     resolve: true
 ```
@@ -171,18 +193,6 @@ BASE_URL=https://api.example.com
 API_ENDPOINT=${BASE_URL}/v1
 ```
 
-### Organization Override
-
-Use a different organization:
-
-```yaml
-- uses: dotenvcloud/action-github@v1
-  with:
-    api-key: ${{ secrets.DOTENV_API_KEY }}
-    project: myapp
-    organization: my-other-org
-```
-
 ### Custom API URL
 
 For enterprise or testing:
@@ -191,6 +201,7 @@ For enterprise or testing:
 - uses: dotenvcloud/action-github@v1
   with:
     api-key: ${{ secrets.DOTENV_API_KEY }}
+    organization: ${{ vars.DOTENV_ORGANIZATION }}
     project: myapp
     api-url: https://dotenv.enterprise.com
 ```
@@ -207,12 +218,14 @@ exact version for reproducible builds:
 - uses: dotenvcloud/action-github@v1
   with:
     api-key: ${{ secrets.DOTENV_API_KEY }}
+    organization: ${{ vars.DOTENV_ORGANIZATION }}
     project: myapp
 
 # Nightly — rolling main HEAD, to test unreleased CLI changes
 - uses: dotenvcloud/action-github@v1
   with:
     api-key: ${{ secrets.DOTENV_API_KEY }}
+    organization: ${{ vars.DOTENV_ORGANIZATION }}
     project: myapp
     cli-version: nightly
 
@@ -220,6 +233,7 @@ exact version for reproducible builds:
 - uses: dotenvcloud/action-github@v1
   with:
     api-key: ${{ secrets.DOTENV_API_KEY }}
+    organization: ${{ vars.DOTENV_ORGANIZATION }}
     project: myapp
     cli-version: '1.2.3'
 
@@ -227,6 +241,7 @@ exact version for reproducible builds:
 - uses: dotenvcloud/action-github@v1
   with:
     api-key: ${{ secrets.DOTENV_API_KEY }}
+    organization: ${{ vars.DOTENV_ORGANIZATION }}
     project: myapp
     cli-version: '1'      # newest 1.x.x  (also accepts e.g. '1.2' → newest 1.2.x)
 ```
@@ -241,13 +256,13 @@ numerically (so `1.10.0` outranks `1.9.0`).
 | Input | Description | Required | Default |
 |-------|-------------|----------|---------|
 | `api-key` | DotEnv API key for authentication | ✅ | - |
+| `organization` | Organization ID (ULID) the API key belongs to | ✅ | - |
 | `project` | Project name to pull secrets from | ✅ | - |
 | `target` | Target environment (e.g., production, staging) | ❌ | - |
 | `environment` | Specific environment within target | ❌ | - |
 | `output-file` | Path to write the .env file | ❌ | `.env` |
 | `format` | Output format (env, json, yaml, shell, dockerfile) | ❌ | `env` |
 | `export-variables` | Export secrets as GitHub environment variables | ❌ | `false` |
-| `organization` | Organization to use | ❌ | - |
 | `api-url` | Custom API URL | ❌ | - |
 | `decrypt` | Decrypt secrets | ❌ | `true` |
 | `resolve` | Resolve variable interpolation | ❌ | `false` |
@@ -286,6 +301,7 @@ jobs:
         uses: dotenvcloud/action-github@v1
         with:
           api-key: ${{ secrets.DOTENV_API_KEY }}
+          organization: ${{ vars.DOTENV_ORGANIZATION }}
           project: myapp
           target: production
           export-variables: true
@@ -319,6 +335,7 @@ jobs:
         uses: dotenvcloud/action-github@v1
         with:
           api-key: ${{ secrets.DOTENV_API_KEY }}
+          organization: ${{ vars.DOTENV_ORGANIZATION }}
           project: myapp
           target: production
           output-file: .env.build
@@ -362,6 +379,7 @@ jobs:
         uses: dotenvcloud/action-github@v1
         with:
           api-key: ${{ secrets.DOTENV_API_KEY }}
+          organization: ${{ vars.DOTENV_ORGANIZATION }}
           project: myapp
           target: ${{ steps.env.outputs.target }}
           export-variables: true
@@ -429,6 +447,14 @@ Error: Authentication failed
 
 **Solution**: Verify your API key is correct and has the necessary permissions.
 
+### Organization Required
+
+```
+❌ Error: organization is required (the organization ID shown in the dashboard)
+```
+
+**Solution**: Set the `organization` input to your organization ID. See [Finding your organization ID](#finding-your-organization-id).
+
 ### Project Not Found
 
 ```
@@ -479,6 +505,7 @@ steps:
   - uses: dotenvcloud/action-github@v1
     with:
       api-key: ${{ secrets.DOTENV_API_KEY }}
+      organization: ${{ vars.DOTENV_ORGANIZATION }}
       project: myapp
       target: ${{ matrix.environment }}
       environment: ${{ matrix.region }}
@@ -492,6 +519,7 @@ steps:
   uses: dotenvcloud/action-github@v1
   with:
     api-key: ${{ secrets.DOTENV_API_KEY }}
+    organization: ${{ vars.DOTENV_ORGANIZATION }}
     project: myapp
     target: production
 ```

@@ -44,11 +44,28 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: Test without organization
+        id: missing-org
+        uses: ./
+        with:
+          api-key: test-key
+          project: test-project
+        continue-on-error: true
+
+      - name: Check organization is required
+        run: |
+          if [[ "${{ steps.missing-org.outcome }}" != "failure" ]]; then
+            echo "❌ A missing organization should have failed"
+            exit 1
+          fi
+          echo "✅ Organization is required"
+
       - name: Test with invalid project name
         id: invalid-project
         uses: ./
         with:
           api-key: test-key
+          organization: 01JTESTORGANIZATION0000000
           project: 'invalid/../../path'
         continue-on-error: true
 
@@ -65,6 +82,7 @@ jobs:
         uses: ./
         with:
           api-key: test-key
+          organization: 01JTESTORGANIZATION0000000
           project: 'test@#$%project'
         continue-on-error: true
 
@@ -81,6 +99,7 @@ jobs:
         uses: ./
         with:
           api-key: test-key
+          organization: 01JTESTORGANIZATION0000000
           project: test-project
           format: invalid-format
         continue-on-error: true
@@ -98,6 +117,7 @@ jobs:
         uses: ./
         with:
           api-key: test-key
+          organization: 01JTESTORGANIZATION0000000
           project: 'x"; touch "$RUNNER_TEMP/injected"; echo "'
           output-file: '.env"; touch "$RUNNER_TEMP/injected"; echo "'
         continue-on-error: true
@@ -131,6 +151,7 @@ jobs:
         uses: ./
         with:
           api-key: ${{ secrets.DOTENV_TEST_API_KEY }}
+          organization: ${{ secrets.DOTENV_TEST_ORGANIZATION }}
           project: ${{ secrets.DOTENV_TEST_PROJECT }}
           target: staging
           export-variables: true

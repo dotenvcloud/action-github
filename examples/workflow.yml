@@ -22,6 +22,7 @@ jobs:
         uses: dotenvcloud/action-github@v1
         with:
           api-key: ${{ secrets.DOTENV_API_KEY }}
+          organization: ${{ vars.DOTENV_ORGANIZATION }}
           project: myapp
           target: production
           environment: api
@@ -33,6 +34,7 @@ jobs:
         uses: dotenvcloud/action-github@v1
         with:
           api-key: ${{ secrets.DOTENV_API_KEY }}
+          organization: ${{ vars.DOTENV_ORGANIZATION }}
           project: myapp
           target: staging
           environment: api
@@ -82,6 +84,7 @@ jobs:
         uses: dotenvcloud/action-github@v1
         with:
           api-key: ${{ secrets.DOTENV_API_KEY }}
+          organization: ${{ vars.DOTENV_ORGANIZATION }}
           project: myapp
           target: production
           output-file: .env.build
@@ -123,6 +126,7 @@ jobs:
         uses: dotenvcloud/action-github@v1
         with:
           api-key: ${{ secrets.DOTENV_API_KEY }}
+          organization: ${{ vars.DOTENV_ORGANIZATION }}
           project: myapp
           target: ${{ matrix.environment }}
           export-variables: true

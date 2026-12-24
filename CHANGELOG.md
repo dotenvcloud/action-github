@@ -17,7 +17,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Cross-platform compatibility (Linux, macOS, Windows)
 - Automatic CLI installation, verified against the release SHA-256 checksums
 - Support for custom CLI versions
-- Organization override capability
 - Custom API URL support for enterprise/testing
 
 ### Security
