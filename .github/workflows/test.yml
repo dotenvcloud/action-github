@@ -225,7 +225,7 @@ jobs:
       - name: Check reserved names are not exported
         shell: bash
         run: |
-          for name in PATH LD_PRELOAD NODE_OPTIONS BASH_ENV GITHUB_TOKEN RUNNER_TEMP DYLD_INSERT_LIBRARIES; do
+          for name in PATH LD_PRELOAD NODE_OPTIONS BASH_ENV GITHUB_TOKEN RUNNER_TEMP DYLD_INSERT_LIBRARIES Path Ld_Preload; do
             if grep -q "^${name}<<" "$RUNNER_TEMP/exported.env"; then
               echo "❌ $name was exported"
               exit 1

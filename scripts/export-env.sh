@@ -5,9 +5,10 @@ set -euo pipefail
 
 env_file="$1"
 
-# Names that would change how later steps, shells, interpreters or the runner behave.
+# Names that would change how later steps, shells, interpreters or the runner
+# behave, in any letter case (Windows environment names are case-insensitive).
 is_reserved() {
-  case "$1" in
+  case "$(printf '%s' "$1" | tr '[:lower:]' '[:upper:]')" in
     PATH | IFS | ENV | BASH_ENV | BASHOPTS | SHELLOPTS | PS4 | PROMPT_COMMAND | NODE_OPTIONS | \
       PYTHONPATH | PYTHONSTARTUP | PERL5OPT | PERL5LIB | RUBYOPT | RUBYLIB | \
       JAVA_TOOL_OPTIONS | _JAVA_OPTIONS | GIT_SSH | GIT_SSH_COMMAND) return 0 ;;
